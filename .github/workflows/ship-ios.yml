@@ -9,7 +9,7 @@ name: Ship iOS (App Store)
 #   ASC_API_KEY_BASE64 — the App Store Connect .p8 key, base64-encoded:
 #                        base64 -i AuthKey_63597Q5V4W.p8 | pbcopy
 # The key id, issuer id and team id are not secret. They already live in
-# scripts/ship.sh and eas.json.
+# scripts/ship.sh and this file.
 #
 # This calls scripts/ship.sh, not `pnpm ship:ios`, so the Apple environment
 # stays in the one place that holds it — but it runs the checks itself, so
@@ -60,8 +60,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
 
-      # eas.json points the submit profile at the key on a development machine.
-      # Write the key from the secret and aim the profile at it for this run
+      # eas.json has no key: a submit from a development machine uses the key
+      # stored in EAS. Here, write the key from the secret and aim the profile at it for this run
       # only — the working tree is thrown away when the job ends.
       #
       # The key goes in $RUNNER_TEMP, outside the checkout, so the copy of the
@@ -76,7 +76,11 @@ jobs:
           EXPO_ASC_API_KEY_PATH="$EXPO_ASC_API_KEY_PATH" node -e '
             const fs = require("fs");
             const eas = JSON.parse(fs.readFileSync("eas.json", "utf8"));
-            eas.submit.production.ios.ascApiKeyPath = process.env.EXPO_ASC_API_KEY_PATH;
+            Object.assign(eas.submit.production.ios, {
+              ascApiKeyPath: process.env.EXPO_ASC_API_KEY_PATH,
+              ascApiKeyId: "63597Q5V4W",
+              ascApiKeyIssuerId: "832c7a95-015d-4194-8b8f-06a971830915",
+            });
             fs.writeFileSync("eas.json", JSON.stringify(eas, null, 2) + "\n");
           '
           echo "EXPO_ASC_API_KEY_PATH=$EXPO_ASC_API_KEY_PATH" >> "$GITHUB_ENV"

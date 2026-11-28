@@ -19,17 +19,23 @@
 #
 set -eu
 
-# Overridable, so this works on a machine that keeps the key somewhere else.
+# The key file is optional. A submit uses the App Store Connect key stored in
+# EAS. Only Apple sign-in during a build (to make or check a provisioning
+# profile, or to register a device) needs the file: set EXPO_ASC_API_KEY_PATH to
+# it for that run. CI does this from its secret.
 export EXPO_APPLE_TEAM_ID="${EXPO_APPLE_TEAM_ID:-Q6S85K68D5}"
-export EXPO_ASC_KEY_ID="${EXPO_ASC_KEY_ID:-63597Q5V4W}"
-export EXPO_ASC_ISSUER_ID="${EXPO_ASC_ISSUER_ID:-832c7a95-015d-4194-8b8f-06a971830915}"
-export EXPO_ASC_API_KEY_PATH="${EXPO_ASC_API_KEY_PATH:-$HOME/Documents/Code/AuthKey_63597Q5V4W.p8}"
 
-# Say which file is missing, rather than letting EAS discover it four minutes in.
-if [ ! -f "$EXPO_ASC_API_KEY_PATH" ]; then
-  echo "No App Store Connect key at $EXPO_ASC_API_KEY_PATH" >&2
-  echo "Set EXPO_ASC_API_KEY_PATH to wherever the .p8 lives." >&2
-  exit 1
+if [ -n "${EXPO_ASC_API_KEY_PATH:-}" ]; then
+  if [ ! -f "$EXPO_ASC_API_KEY_PATH" ]; then
+    echo "No App Store Connect key at $EXPO_ASC_API_KEY_PATH" >&2
+    exit 1
+  fi
+  export EXPO_ASC_API_KEY_PATH
+  export EXPO_ASC_KEY_ID="${EXPO_ASC_KEY_ID:-63597Q5V4W}"
+  export EXPO_ASC_ISSUER_ID="${EXPO_ASC_ISSUER_ID:-832c7a95-015d-4194-8b8f-06a971830915}"
+else
+  echo "Note: EXPO_ASC_API_KEY_PATH is not set. The build uses the provisioning" >&2
+  echo "profile stored in EAS and does not check it with Apple." >&2
 fi
 
 # The local eas-cli, not whatever is installed globally. See eas.json's
